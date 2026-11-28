@@ -1,0 +1,796 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quantum</title>
+<link rel="icon" href="image/Q.png" />
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0b1020;color:#edf2ff;
+ font-family:Arial,sans-serif;height:100vh;height:100dvh;
+ overflow:hidden;display:flex;justify-content:center;
+ align-items:center;padding:clamp(6px,2vh,18px)
+}
+button,input,select{font:inherit}
+button{
+ cursor:pointer;border:0;border-radius:10px;padding:12px 18px;
+ font-weight:800;color:#08101f;background:#7ce7ff;transition:.15s
+}
+button:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.app{
+ width:min(100%,900px);max-height:100%;display:flex;
+ flex-direction:column;min-height:0
+}
+.top{
+ display:flex;justify-content:space-between;align-items:center;
+ margin-bottom:16px;flex:none
+}
+.logo{font-size:24px;font-weight:1000;letter-spacing:3px}
+.logo span{color:#7ce7ff}
+.sub{font-size:12px;color:#8d9ab8;letter-spacing:2px}
+.panel{
+ background:#141c32;border:1px solid #293653;border-radius:18px;
+ padding:clamp(12px,2.4vh,22px);
+ box-shadow:0 18px 60px #0005;min-height:0
+}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.field{margin:15px 0}
+.field label{
+ display:block;font-size:13px;color:#aab7d3;
+ margin-bottom:8px;font-weight:700
+}
+.field input,.field select{
+ width:100%;padding:12px;background:#0c1428;color:#fff;
+ border:1px solid #344563;border-radius:10px;outline:none
+}
+.colors{display:flex;gap:10px;flex-wrap:wrap}
+.color{
+ width:34px;height:34px;border-radius:50%;padding:0;
+ border:3px solid transparent
+}
+.color.selected{outline:2px solid white;outline-offset:3px}
+.skill-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.skill{
+ background:#0c1428;color:#dce6ff;border:1px solid #344563;
+ text-align:left;padding:12px
+}
+.skill.selected{border-color:#7ce7ff;background:#183047}
+.skill b{display:block;margin-bottom:5px}
+.skill small{color:#9aabc9;font-weight:400;line-height:1.4}
+.preview{
+ background:#0c1428;border:1px solid #293653;border-radius:14px;
+ padding:16px;display:flex;align-items:center;gap:14px
+}
+.preview-ball{
+ width:44px;height:44px;border-radius:50%;background:#55d6ff;
+ box-shadow:inset -6px -6px 0 #0002,0 0 20px #55d6ff66
+}
+.start{width:100%;margin-top:18px;font-size:16px;padding:16px}
+.mode-row{display:flex;gap:8px;margin-top:9px}
+.mode-btn{flex:1;background:#0c1428;color:#cbd8f5;border:1px solid #344563;padding:10px}
+.mode-btn.selected{background:#183047;border-color:#7ce7ff;color:#7ce7ff}
+.online-box{display:none;margin-top:10px;padding:12px;background:#0c1428;border:1px solid #344563;border-radius:10px}
+.online-box input{width:100%;padding:10px;background:#141c32;color:#fff;border:1px solid #344563;border-radius:8px;margin:7px 0}
+.online-actions{display:flex;gap:7px}
+.online-actions button{flex:1;padding:10px;font-size:12px}
+.room-code{font-size:24px;font-weight:900;letter-spacing:5px;color:#7ce7ff;text-align:center;padding:8px}
+.online-message{font-size:12px;color:#aab7d3;text-align:center;margin-top:8px}
+.game{display:none}
+.hud{
+ display:grid;grid-template-columns:1fr auto 1fr;
+ gap:12px;align-items:center;margin-bottom:12px
+}
+.fighter{
+ background:#141c32;border:1px solid #293653;
+ border-radius:12px;padding:12px
+}
+.fighter.right{text-align:right}
+.fighter-name{font-weight:900;margin-bottom:7px}
+.hp-bg{
+ height:12px;background:#27324a;border-radius:20px;overflow:hidden
+}
+.hp{
+ height:100%;width:100%;background:#63e6a6;
+ transition:width .15s
+}
+.right .hp{margin-left:auto}
+.hp-label{font-size:11px;color:#aab7d3;margin-top:5px}
+.versus{font-weight:1000;color:#7887a8}
+canvas{
+ display:block;width:min(100%,calc(100dvh - 245px));
+ max-width:100%;height:auto;aspect-ratio:1/1;
+ background:#090f1e;border:2px solid #425272;
+ border-radius:14px;touch-action:none;margin:0 auto
+}
+.controls{
+ display:flex;align-items:center;justify-content:space-between;
+ gap:12px;margin-top:12px
+}
+.skill-button{min-width:180px}
+.auto-skill{
+ background:#182943;border:1px solid #3c587c;color:#bfeeff;
+ border-radius:10px;padding:12px 14px;font-size:13px;
+ font-weight:800;text-align:center;min-width:180px
+}
+.status{font-size:13px;color:#aab7d3;text-align:center;flex:1}
+.secondary{background:#293653;color:#e6edff}
+.overlay{
+ position:fixed;inset:0;background:#050916cc;display:none;
+ align-items:center;justify-content:center;padding:20px
+}
+.result{width:min(420px,100%);text-align:center}
+.result h2{font-size:34px;margin:8px 0}
+.result p{color:#aab7d3}
+
+@media(max-width:620px){
+ body{padding:6px}
+ .app{width:100%;justify-content:center}
+ .top{align-items:center;margin-bottom:8px}
+ .logo{font-size:19px}
+ .sub{font-size:10px}
+ #menu{padding:12px}
+ #menu h2{font-size:18px}
+ .menu{grid-template-columns:1fr 1fr;gap:10px}
+ .field{margin:8px 0}
+ .field label{font-size:11px;margin-bottom:5px}
+ .field input,.field select{padding:9px;font-size:13px}
+ .colors{gap:8px}
+ .color{width:27px;height:27px}
+ .preview{padding:9px;gap:8px}
+ .preview-ball{width:30px;height:30px}
+ .skill-grid{grid-template-columns:1fr;gap:6px}
+ .skill{padding:8px;font-size:12px}
+ .skill small{font-size:10px}
+ .start{margin-top:10px;padding:12px;font-size:14px}
+ .hud{gap:6px;margin-bottom:7px}
+ .fighter{padding:7px}
+ .fighter-name{font-size:11px;margin-bottom:5px}
+ .hp-bg{height:9px}
+ .hp-label{font-size:9px;margin-top:3px}
+ .versus{font-size:12px}
+ canvas{
+  width:min(100%,calc(100dvh - 205px));
+  max-height:calc(100dvh - 205px)
+ }
+ .controls{gap:6px;margin-top:7px;flex-wrap:nowrap}
+ .skill-button{min-width:0;flex:1;padding:10px 7px;font-size:11px}
+ .auto-skill{min-width:0;padding:10px 6px;font-size:10px}
+ .status{font-size:10px;flex:1}
+ .secondary{padding:10px 9px;font-size:11px}
+}
+@media(max-height:650px){
+ body{padding:4px}
+ .top{margin-bottom:5px}
+ #menu{padding:9px}
+ #menu h2{margin-bottom:2px}
+ .field{margin:5px 0}
+ .preview{padding:6px}
+ .start{margin-top:6px;padding:9px}
+ canvas{
+  width:min(100%,calc(100dvh - 175px));
+  max-height:calc(100dvh - 175px)
+ }
+ .hud{margin-bottom:4px}
+ .controls{margin-top:4px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="top">
+  <div>
+   <div class="logo">Quantum</div>
+   <div class="sub">SKILL BATTLE / 1 VS 1</div>
+  </div>
+ </div>
+
+ <section class="panel" id="menu">
+  <h2 style="margin:0 0 5px">BATTLE SETUP</h2>
+  <div class="menu">
+   <div>
+    <div class="field">
+     <label for="playerName">PLAYER NAME</label>
+     <input id="playerName" maxlength="12" value="PLAYER" placeholder="Enter name">
+    </div>
+    <div class="field">
+     <label>BALL COLOR</label>
+     <div class="colors" id="colors"></div>
+    </div>
+    <div class="preview">
+     <div class="preview-ball" id="previewBall"></div>
+     <div>
+      <b id="previewName">PLAYER</b>
+      <div class="sub">YOUR BALL</div>
+     </div>
+    </div>
+   </div>
+
+   <div>
+    <div class="field">
+     <label>CHOOSE YOUR SKILL</label>
+     <div class="skill-grid" id="skills"></div>
+    </div>
+    <div class="field">
+     <label>BATTLE MODE</label>
+     <div class="mode-row">
+      <button class="mode-btn selected" id="botModeBtn">BOT MODE</button>
+      <button class="mode-btn" id="onlineModeBtn">ONLINE</button>
+     </div>
+     <div id="botInfo" style="font-size:12px;color:#9aabc9;margin-top:8px">Fight against a computer-controlled opponent.</div>
+     <div class="online-box" id="onlineBox">
+      <div class="online-actions">
+       <button id="createRoomBtn">CREATE ROOM</button>
+       <button class="secondary" id="joinRoomBtn">JOIN ROOM</button>
+      </div>
+      <div id="hostRoomArea" style="display:none">
+       <div class="online-message">SHARE THIS ROOM CODE</div>
+       <div class="room-code" id="roomCode">------</div>
+      </div>
+      <div id="joinRoomArea" style="display:none">
+       <input id="roomInput" maxlength="6" placeholder="ENTER 6-DIGIT CODE">
+       <button id="connectRoomBtn" style="width:100%">CONNECT</button>
+      </div>
+      <div class="online-message" id="onlineMessage">Create a room or join your friend's room.</div>
+     </div>
+    </div>
+   </div>
+  </div>
+  <button class="start" id="startBtn">START BATTLE</button>
+ </section>
+
+ <section class="game" id="game">
+  <div class="hud">
+   <div class="fighter">
+    <div class="fighter-name" id="pName">PLAYER</div>
+    <div class="hp-bg"><div class="hp" id="pHp"></div></div>
+    <div class="hp-label" id="pHpText">100 / 100</div>
+   </div>
+   <div class="versus">VS</div>
+   <div class="fighter right">
+    <div class="fighter-name" id="eName">BOT</div>
+    <div class="hp-bg"><div class="hp" id="eHp"></div></div>
+    <div class="hp-label" id="eHpText">100 / 100</div>
+   </div>
+  </div>
+
+  <canvas id="arena" width="700" height="700"></canvas>
+
+  <div class="controls">
+   <div class="skill-button auto-skill" id="autoSkill">AUTO SKILL</div>
+   <div class="status" id="status">Fighters are battling...</div>
+   <button class="secondary" id="backBtn">MAIN MENU</button>
+  </div>
+ </section>
+</div>
+
+<div class="overlay" id="overlay">
+ <div class="panel result">
+  <div class="sub">Quantum</div>
+  <h2 id="resultTitle">VICTORY!</h2>
+  <p id="resultText">Battle finished.</p>
+  <button id="againBtn" style="width:100%">PLAY AGAIN</button>
+  <button class="secondary" id="menuBtn" style="width:100%;margin-top:9px">
+   BACK TO SETUP
+  </button>
+ </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+
+const palette=[
+ '#55d6ff','#ff5d78','#a78bfa','#65e6a6',
+ '#ffd166','#ff914d','#f472d0','#e8edf7'
+];
+
+const skillData={
+ dash:{
+  name:'DASH',
+  desc:'Gain a short burst of speed.',
+  cool:5
+ },
+ shield:{
+  name:'SHIELD',
+  desc:'Reduce incoming collision damage temporarily.',
+  cool:8
+ },
+ burst:{
+  name:'BURST',
+  desc:'Release a shockwave that damages and pushes the rival.',
+  cool:7
+ },
+ heal:{
+  name:'HEAL',
+  desc:'Restore 10 HP.',
+  cool:12
+ }
+};
+
+let chosenColor=palette[0];
+let chosenSkill='dash';
+let game=null;
+let raf=0;
+let last=0;
+let battleMode='bot', peer=null, connection=null, onlineOpponent=null;
+let remoteMode=false, lastSync=0;
+
+palette.forEach((c,i)=>{
+ const b=document.createElement('button');
+ b.className='color'+(i===0?' selected':'');
+ b.style.background=c;
+ b.title=c;
+
+ b.onclick=()=>{
+  chosenColor=c;
+  document.querySelectorAll('.color').forEach(x=>x.classList.remove('selected'));
+  b.classList.add('selected');
+  $('previewBall').style.background=c;
+  $('previewBall').style.boxShadow=
+   `inset -6px -6px 0 #0002,0 0 20px ${c}66`;
+ };
+
+ $('colors').appendChild(b);
+});
+
+Object.entries(skillData).forEach(([key,s],i)=>{
+ const b=document.createElement('button');
+ b.className='skill'+(i===0?' selected':'');
+ b.innerHTML=`<b>${s.name}</b><small>${s.desc}</small>`;
+
+ b.onclick=()=>{
+  chosenSkill=key;
+  document.querySelectorAll('.skill').forEach(x=>x.classList.remove('selected'));
+  b.classList.add('selected');
+ };
+
+ $('skills').appendChild(b);
+});
+
+$('playerName').addEventListener('input',()=>{
+ $('previewName').textContent=$('playerName').value.trim()||'PLAYER';
+});
+
+const rand=(a,b)=>Math.random()*(b-a)+a;
+
+function makeBall(x,y,color,name,skill,isPlayer){
+ return {
+  x,y,
+  vx:rand(-2.5,2.5),
+  vy:rand(-2.5,2.5),
+  r:23,
+  color,name,skill,isPlayer,
+  hp:100,maxHp:100,
+  shield:0,boost:0,cooldown:0,flash:0,
+  aiMode:'circle',
+  aiTimer:rand(.3,1.2),
+  orbitDir:Math.random()<.5?-1:1
+ };
+}
+
+function startGame(){
+ cancelAnimationFrame(raf);
+ $('overlay').style.display='none';
+ $('menu').style.display='none';
+ $('game').style.display='block';
+
+ const enemyColor=palette.filter(c=>c!==chosenColor)
+  [Math.floor(Math.random()*(palette.length-1))];
+
+ const enemySkill=Object.keys(skillData)
+  [Math.floor(Math.random()*4)];
+
+ const pName=$('playerName').value.trim().slice(0,12)||'PLAYER';
+
+ game={
+  p:makeBall(205,350,chosenColor,pName,chosenSkill,true),
+  e:makeBall(
+   495,350,enemyColor,
+   'BOT',
+   enemySkill,false
+  ),
+  running:true,
+  time:0
+ };
+
+ game.p.cooldown=2;
+ game.e.cooldown=2.8;
+
+ $('pName').textContent=pName;
+ $('eName').textContent=game.e.name;
+ $('status').textContent=battleMode==='online'?`Online: ${game.e.name} / ${skillData[enemySkill].name}`:`Bot skill: ${skillData[enemySkill].name}`;
+
+ last=performance.now();
+ updateHud();
+ raf=requestAnimationFrame(loop);
+}
+
+const canvas=$('arena');
+const ctx=canvas.getContext('2d');
+const W=700,H=700,margin=28;
+
+function useSkill(b){
+ if(!game||!game.running||b.cooldown>0)return;
+
+ b.cooldown=skillData[b.skill].cool;
+
+ if(b.skill==='dash'){
+  const speed=Math.hypot(b.vx,b.vy)||1;
+  b.vx=b.vx/speed*7;
+  b.vy=b.vy/speed*7;
+  b.boost=1.1;
+ }
+
+ if(b.skill==='shield'){
+  b.shield=2.8;
+ }
+
+ if(b.skill==='heal'){
+  b.hp=Math.min(100,b.hp+10);
+ }
+
+ if(b.skill==='burst'){
+  const other=b.isPlayer?game.e:game.p;
+  let dx=other.x-b.x;
+  let dy=other.y-b.y;
+  let d=Math.hypot(dx,dy)||1;
+
+  other.vx+=dx/d*5;
+  other.vy+=dy/d*5;
+  damage(other,16);
+ }
+
+ $('status').textContent=`${b.name}: ${skillData[b.skill].name}!`;
+ updateHud();
+}
+
+function damage(b,n){
+ if(b.shield>0)n*=.2;
+ b.hp=Math.max(0,b.hp-n);
+ b.flash=.18;
+}
+
+function collide(){
+ const a=game.p,b=game.e;
+ const dx=b.x-a.x,dy=b.y-a.y;
+ const d=Math.hypot(dx,dy);
+ const min=a.r+b.r;
+
+ if(d<min&&d>0){
+  const nx=dx/d,ny=dy/d,over=min-d;
+
+  a.x-=nx*over/2;
+  a.y-=ny*over/2;
+  b.x+=nx*over/2;
+  b.y+=ny*over/2;
+
+  let rel=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+
+  if(rel<0){
+   let impulse=-rel*1.08;
+
+   a.vx-=impulse*nx;
+   b.vx+=impulse*nx;
+   a.vy-=impulse*ny;
+   b.vy+=impulse*ny;
+
+   damage(a,3.2);
+   damage(b,3.2);
+  }
+ }
+}
+
+function updateBall(b,dt,other){
+ b.cooldown=Math.max(0,b.cooldown-dt);
+ b.shield=Math.max(0,b.shield-dt);
+ b.boost=Math.max(0,b.boost-dt);
+ b.flash=Math.max(0,b.flash-dt);
+
+ // Independent combat decisions: circle, reposition, or attack.
+ const dx=other.x-b.x;
+ const dy=other.y-b.y;
+ const d=Math.hypot(dx,dy)||1;
+
+ const nx=dx/d;
+ const ny=dy/d;
+
+ b.aiTimer-=dt;
+
+ if(b.aiTimer<=0){
+  if(d>190)b.aiMode='approach';
+  else if(d<78)b.aiMode='reposition';
+  else b.aiMode=Math.random()<.24?'charge':'circle';
+
+  b.aiTimer=b.aiMode==='charge'?rand(.35,.6):rand(.9,1.7);
+
+  if(Math.random()<.22)b.orbitDir*=-1;
+ }
+
+ let radial=0;
+ let tangent=1.05;
+
+ if(b.aiMode==='charge'){
+  radial=1.35;
+  tangent=.48;
+ }else if(b.aiMode==='approach'){
+  radial=1.0;
+  tangent=.8;
+ }else if(b.aiMode==='reposition'){
+  radial=-.72;
+  tangent=1.25;
+ }else{
+  radial=Math.max(-.45,Math.min(.55,(d-112)/105));
+  tangent=1.15;
+ }
+
+ let dirX=nx*radial-ny*tangent*b.orbitDir;
+ let dirY=ny*radial+nx*tangent*b.orbitDir;
+
+ // Steer away from arena edges before reaching them.
+ const left=b.x-(margin+b.r);
+ const right=(W-margin-b.r)-b.x;
+ const top=b.y-(margin+b.r);
+ const bottom=(H-margin-b.r)-b.y;
+
+ const wallRange=155;
+ const wallForce=(gap)=>Math.max(0,(wallRange-gap)/wallRange)*2.8;
+
+ dirX+=wallForce(left)-wallForce(right);
+ dirY+=wallForce(top)-wallForce(bottom);
+
+ const len=Math.hypot(dirX,dirY)||1;
+ const targetSpeed=b.boost>0?7.2:(b.aiMode==='charge'?5.1:3.8);
+
+ const targetVx=dirX/len*targetSpeed;
+ const targetVy=dirY/len*targetSpeed;
+
+ const steering=Math.min(1,2.8*dt);
+
+ b.vx+=(targetVx-b.vx)*steering;
+ b.vy+=(targetVy-b.vy)*steering;
+
+ // Both fighters automatically use their selected skills.
+ if(b.cooldown<=0)useSkill(b);
+
+ const max=b.boost>0?8:5.4;
+ const speed=Math.hypot(b.vx,b.vy);
+
+ if(speed>max){
+  b.vx=b.vx/speed*max;
+  b.vy=b.vy/speed*max;
+ }
+
+ b.x+=b.vx*dt*60;
+ b.y+=b.vy*dt*60;
+
+ if(b.x-b.r<margin){
+  b.x=margin+b.r;
+  b.vx=Math.abs(b.vx);
+ }
+ if(b.x+b.r>W-margin){
+  b.x=W-margin-b.r;
+  b.vx=-Math.abs(b.vx);
+ }
+ if(b.y-b.r<margin){
+  b.y=margin+b.r;
+  b.vy=Math.abs(b.vy);
+ }
+ if(b.y+b.r>H-margin){
+  b.y=H-margin-b.r;
+  b.vy=-Math.abs(b.vy);
+ }
+}
+
+function drawBall(b){
+ ctx.save();
+ ctx.shadowColor=b.color;
+ ctx.shadowBlur=22;
+ ctx.beginPath();
+ ctx.arc(b.x,b.y,b.r,0,Math.PI*2);
+ ctx.fillStyle=b.flash>0?'#ffffff':b.color;
+ ctx.fill();
+ ctx.shadowBlur=0;
+
+ ctx.beginPath();
+ ctx.arc(b.x-7,b.y-8,6,0,Math.PI*2);
+ ctx.fillStyle='#ffffff88';
+ ctx.fill();
+
+ if(b.shield>0){
+  ctx.beginPath();
+  ctx.arc(b.x,b.y,b.r+9,0,Math.PI*2);
+  ctx.strokeStyle='#7ce7ff';
+  ctx.lineWidth=4;
+  ctx.stroke();
+ }
+
+ ctx.restore();
+}
+
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ ctx.fillStyle='#0b1427';
+ ctx.fillRect(0,0,W,H);
+
+ ctx.strokeStyle='#263957';
+ ctx.lineWidth=2;
+ ctx.strokeRect(margin,margin,W-margin*2,H-margin*2);
+
+ ctx.strokeStyle='#172641';
+ ctx.lineWidth=1;
+
+ for(let i=1;i<7;i++){
+  ctx.beginPath();
+  ctx.moveTo(margin+i*(W-2*margin)/7,margin);
+  ctx.lineTo(margin+i*(W-2*margin)/7,H-margin);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(margin,margin+i*(H-2*margin)/7);
+  ctx.lineTo(W-margin,margin+i*(H-2*margin)/7);
+  ctx.stroke();
+ }
+
+ drawBall(game.p);
+ drawBall(game.e);
+}
+
+function updateHud(){
+ for(const [b,id] of [[game.p,'p'],[game.e,'e']]){
+  $(id+'Hp').style.width=b.hp+'%';
+  $(id+'HpText').textContent=Math.ceil(b.hp)+' / 100';
+  $(id+'Hp').style.background=b.hp<30?'#ff637d':'#63e6a6';
+ }
+
+ $('autoSkill').textContent=
+  game.p.cooldown>0
+   ?`${skillData[game.p.skill].name} ready in ${game.p.cooldown.toFixed(1)}s`
+   :`${skillData[game.p.skill].name} ACTIVE!`;
+}
+
+function loop(now){
+ if(!game||!game.running)return;
+
+ let dt=Math.min((now-last)/1000,.033);
+ last=now;
+ game.time+=dt;
+
+ updateBall(game.p,dt,game.e);
+ updateBall(game.e,dt,game.p);
+ collide();
+
+ // Light friction keeps the movement readable.
+ for(const b of [game.p,game.e]){
+  b.vx*=Math.pow(.999,dt*60);
+  b.vy*=Math.pow(.999,dt*60);
+ }
+
+ draw();
+ updateHud();
+
+ if(game.p.hp<=0||game.e.hp<=0){
+  finish(game.e.hp<=0);
+  return;
+ }
+
+ raf=requestAnimationFrame(loop);
+}
+
+function finish(win){
+ game.running=false;
+
+ $('resultTitle').textContent=win?'VICTORY!':'DEFEAT';
+ $('resultTitle').style.color=win?'#63e6a6':'#ff637d';
+
+ $('resultText').textContent=
+  win?'The rival has been defeated.':'Your ball has been defeated.';
+
+ $('overlay').style.display='flex';
+}
+
+
+function setMode(mode){
+ battleMode=mode;
+ $('botModeBtn').classList.toggle('selected',mode==='bot');
+ $('onlineModeBtn').classList.toggle('selected',mode==='online');
+ $('botInfo').style.display=mode==='bot'?'block':'none';
+ $('onlineBox').style.display=mode==='online'?'block':'none';
+}
+function closeConnection(){
+ if(connection){try{connection.close()}catch(e){}connection=null}
+ if(peer){try{peer.destroy()}catch(e){}peer=null}
+ onlineOpponent=null;remoteMode=false;$('startBtn').disabled=false;$('startBtn').textContent='START BATTLE';
+}
+function onlineMsg(t){$('onlineMessage').textContent=t}
+function createRoom(){
+ closeConnection();
+ if(typeof Peer==='undefined'){onlineMsg('PeerJS failed to load. Check your internet.');return}
+ const code=String(Math.floor(100000+Math.random()*900000));
+ peer=new Peer('quantum-'+code);$('startBtn').disabled=true;$('startBtn').textContent='WAITING FOR PLAYER...';
+ $('hostRoomArea').style.display='block';$('joinRoomArea').style.display='none';
+ $('roomCode').textContent=code;onlineMsg('Creating room...');
+ peer.on('open',()=>onlineMsg('Room ready. Waiting for your friend...'));
+ peer.on('connection',conn=>{
+  if(connection){conn.close();return}
+  connection=conn;
+  onlineMsg('Friend connected. Waiting for setup...');
+  conn.on('data',data=>{
+   if(data.type==='setup'){
+    onlineOpponent=data.player;
+    $('menu').style.display='none';$('game').style.display='block';
+    startGame();
+    conn.send({type:'start'});
+   }
+  });
+  conn.on('close',()=>onlineMsg('Friend disconnected.'));
+ });
+ peer.on('error',err=>onlineMsg('Room error: '+err.type));
+}
+function joinRoom(){
+ closeConnection();
+ $('hostRoomArea').style.display='none';$('joinRoomArea').style.display='block';
+ onlineMsg("Enter your friend's room code.");
+}
+function connectRoom(){
+ const code=$('roomInput').value.replace(/\\D/g,'').slice(0,6);
+ if(code.length!==6){onlineMsg('Enter a valid 6-digit code.');return}
+ if(typeof Peer==='undefined'){onlineMsg('PeerJS failed to load. Check your internet.');return}
+ closeConnection();peer=new Peer();onlineMsg('Connecting...');
+ connection=peer.connect('quantum-'+code,{reliable:true});
+ connection.on('open',()=>{
+  connection.send({type:'setup',player:{name:$('playerName').value.trim().slice(0,12)||'PLAYER',color:chosenColor,skill:chosenSkill}});
+  onlineMsg('Connected. Waiting for host...');
+ });
+ connection.on('data',data=>{
+  if(data.type==='start'){
+   remoteMode=true;
+   $('menu').style.display='none';$('game').style.display='block';
+   $('pName').textContent=$('playerName').value.trim()||'PLAYER';
+   $('eName').textContent='HOST';
+  }
+  if(data.type==='state'){
+   if(!game)game={p:makeBall(205,350,chosenColor,$('playerName').value.trim()||'PLAYER',chosenSkill,true),e:makeBall(495,350,'#ff5d78','HOST','dash',false),running:true,time:0};
+   // The joining player is displayed on the left.
+   for(const [local,src] of [[game.p,data.e],[game.e,data.p]])Object.assign(local,src);
+   game.time=data.time;game.running=data.running;
+   game.p.name=$('playerName').value.trim()||'PLAYER';game.e.name='HOST';
+   $('pName').textContent=game.p.name;$('eName').textContent='HOST';
+   draw();updateHud();
+   if(!remoteMode){remoteMode=true;$('menu').style.display='none';$('game').style.display='block'}
+  }
+  if(data.type==='finish'){
+   $('resultTitle').textContent=data.win?'VICTORY!':'DEFEAT';
+   $('resultTitle').style.color=data.win?'#63e6a6':'#ff637d';
+   $('resultText').textContent='Online battle finished.';
+   $('overlay').style.display='flex';
+  }
+ });
+ connection.on('error',()=>onlineMsg('Connection failed. Check the room code.'));
+ connection.on('close',()=>onlineMsg('Disconnected from host.'));
+}
+$('botModeBtn').onclick=()=>{closeConnection();setMode('bot')};
+$('onlineModeBtn').onclick=()=>setMode('online');
+$('createRoomBtn').onclick=createRoom;
+$('joinRoomBtn').onclick=joinRoom;
+$('connectRoomBtn').onclick=connectRoom;
+
+$('startBtn').onclick=startGame;
+$('againBtn').onclick=startGame;
+
+$('menuBtn').onclick=()=>{
+ $('overlay').style.display='none';
+ $('game').style.display='none';
+ $('menu').style.display='block';
+ cancelAnimationFrame(raf);
+ game=null;
+};
+
+$('backBtn').onclick=()=>{
+ $('menuBtn').click();
+};
+</script>
+</body>
+</html>
