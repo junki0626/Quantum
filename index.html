@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flappy Bird</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#17212b;font-family:Arial,sans-serif;color:white}
+main{width:min(440px,94vw);text-align:center}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:bold}
+.stats{display:flex;gap:24px}.stat small{display:block;color:#aab8c4;font-size:11px}.stat strong{font-size:22px}
+.stage{position:relative;overflow:hidden;border-radius:14px;border:2px solid #ffffff30}
+canvas{display:block;width:100%;height:auto;touch-action:manipulation}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;background:#102a3a99}
+.overlay h1{font-size:34px;margin:0}.overlay p{margin:0;font-size:14px}
+button{border:0;border-radius:10px;padding:13px 28px;background:#f5c842;color:#243342;font-size:17px;font-weight:bold;cursor:pointer}
+.hint{color:#aab8c4;font-size:12px;margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><span>FLAPPY BIRD</span><div class="stats"><div class="stat"><small>SCORE</small><strong id="score">0</strong></div><div class="stat"><small>BEST</small><strong id="best">0</strong></div></div></div>
+ <div class="stage">
+  <canvas id="game" width="440" height="600"></canvas>
+  <div class="overlay" id="overlay"><h1 id="title">FLAPPY BIRD</h1><p id="message">클릭하거나 스페이스바를 눌러 날아보세요!</p><button id="start">게임 시작</button></div>
+ </div>
+ <div class="hint">SPACE / CLICK / TAP · 파이프를 통과해 점수를 획득하세요</div>
+</main>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const scoreEl=document.getElementById('score'),bestEl=document.getElementById('best');
+const overlay=document.getElementById('overlay'),title=document.getElementById('title'),message=document.getElementById('message'),startBtn=document.getElementById('start');
+const W=440,H=600,gravity=.14,jump=-5.5,maxFall=4,gap=190;
+let best=0;try{best=Number(localStorage.getItem('flappyBest')||0)}catch(e){}
+bestEl.textContent=best;
+let bird,pipes,score,state='ready',frame=0;
+function reset(){bird={x:105,y:270,vy:0,r:15};pipes=[];score=0;frame=0;scoreEl.textContent='0'}
+function start(){reset();state='play';overlay.style.display='none'}
+function end(){
+ if(state!=='play')return;state='over';
+ if(score>best){best=score;bestEl.textContent=best;try{localStorage.setItem('flappyBest',best)}catch(e){}}
+ title.textContent='GAME OVER';message.textContent='최종 점수: '+score;startBtn.textContent='다시 시작';overlay.style.display='flex';
+}
+function flap(){if(state!=='play'){start();return}bird.vy=jump}
+function drawBackground(){
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#72cbea');g.addColorStop(1,'#d0f3e7');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='#ffffff66';
+ for(let i=0;i<4;i++){const x=(i*137-frame*.2%600+600)%600-70,y=85+i%3*105;ctx.beginPath();ctx.arc(x,y,20,0,Math.PI*2);ctx.arc(x+22,y-8,25,0,Math.PI*2);ctx.arc(x+46,y,18,0,Math.PI*2);ctx.fill()}
+ ctx.fillStyle='#b4db78';ctx.fillRect(0,540,W,60);ctx.fillStyle='#e5f5a0';ctx.fillRect(0,540,W,8);ctx.fillStyle='#d5b77c';ctx.fillRect(0,562,W,38);
+}
+function drawPipe(p){
+ const g=ctx.createLinearGradient(p.x,0,p.x+66,0);g.addColorStop(0,'#238d45');g.addColorStop(.5,'#62d66c');g.addColorStop(1,'#16753d');ctx.fillStyle=g;
+ ctx.fillRect(p.x,0,66,p.top);ctx.fillRect(p.x,p.bottom,66,540-p.bottom);ctx.fillStyle='#248d45';ctx.fillRect(p.x-5,p.top-20,76,20);ctx.fillRect(p.x-5,p.bottom,76,20);
+ ctx.strokeStyle='#126d38';ctx.strokeRect(p.x,0,66,p.top);ctx.strokeRect(p.x,p.bottom,66,540-p.bottom);
+}
+function drawBird(){
+ ctx.save();ctx.translate(bird.x,bird.y);ctx.rotate(Math.min(.5,Math.max(-.4,bird.vy*.06)));
+ ctx.fillStyle='#f9ca42';ctx.beginPath();ctx.ellipse(0,0,17,14,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#bd8522';ctx.stroke();
+ ctx.fillStyle='#f3a72b';ctx.beginPath();ctx.ellipse(-6,5,9,6,-.4,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='white';ctx.beginPath();ctx.arc(8,-6,6,0,Math.PI*2);ctx.fill();ctx.fillStyle='#182a35';ctx.beginPath();ctx.arc(10,-6,2.6,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#f28b35';ctx.beginPath();ctx.moveTo(14,1);ctx.lineTo(26,5);ctx.lineTo(14,8);ctx.fill();ctx.restore();
+}
+function update(){
+ frame++;bird.vy=Math.min(bird.vy+gravity,maxFall);bird.y+=bird.vy;
+ if(frame%112===0){const top=65+Math.random()*225;pipes.push({x:W,top,bottom:top+gap,passed:false})}
+ for(const p of pipes){
+  p.x-=2.7+Math.min(1.1,score*.025);
+  if(!p.passed&&p.x+66<bird.x){p.passed=true;score++;scoreEl.textContent=score}
+  if(bird.x+bird.r>p.x-5&&bird.x-bird.r<p.x+71&&(bird.y-bird.r<p.top-20||bird.y+bird.r>p.bottom+20))end();
+ }
+ pipes=pipes.filter(p=>p.x>-80);
+ if(bird.y+bird.r>540||bird.y-bird.r<0)end();
+}
+function draw(){
+ drawBackground();pipes.forEach(drawPipe);drawBird();
+ if(state==='play'){ctx.fillStyle='white';ctx.font='bold 36px Arial';ctx.textAlign='center';ctx.shadowColor='#31566b';ctx.shadowBlur=5;ctx.fillText(score,W/2,70);ctx.shadowBlur=0}
+}
+function loop(){
+ if(state==='play')update();else if(state==='ready'){frame++;bird.y=270+Math.sin(frame*.045)*5}
+ draw();requestAnimationFrame(loop);
+}
+function key(e){if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();if(!e.repeat)flap()}}
+window.addEventListener('keydown',key);
+canvas.addEventListener('pointerdown',e=>{e.preventDefault();flap()});
+startBtn.addEventListener('click',start);
+reset();loop();
+</script>
+</body>
+</html>
