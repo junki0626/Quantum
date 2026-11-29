@@ -847,7 +847,7 @@ function openRoomSocket(code, host){
   else handleGuestMessage(data);
  });
  connection.addEventListener('error',()=>{
-  onlineMsg('Connection failed. Check deployment and Redis settings.');
+  onlineMsg('Connection failed. Check the Vercel deployment and WebSocket settings.');
  });
  connection.addEventListener('close',()=>{
   onlineMsg(host?'Friend disconnected.':'Disconnected from host.');
